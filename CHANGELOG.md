@@ -10,6 +10,12 @@ All notable changes to PDECert are documented here.
   CI checks its bytes and exercises saved Atlas binding, including isolated CLI
   calls, against both core-only wheel and source installs.
 
+- Report readers preserve finite signed witness residuals, matching the public
+  `Witness` type and report schema. Sampled-residual magnitudes and bound upper
+  bounds still require nonnegative values.
+  Saved Atlas comparison tests cover signed witnesses and reject negative
+  sampled magnitudes through both comparison modes and baseline versions.
+
 - Report loading and the public JSON schema reject `PROVED` or `INCONCLUSIVE`
   summaries containing refuting evidence. Refutation keeps precedence over
   discharged obligations, including in saved Atlas evaluations; legitimate

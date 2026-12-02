@@ -113,7 +113,9 @@ Without a supplied Atlas, the original version-1 output is unchanged and contain
   baseline result without repeated identity fields.
 
 Witnesses, symbolic checks, unsupported reasons, abstentions and incomplete
-obligations remain visible. External version-2 adapters may include empirical
+obligations remain visible. Native witness residuals retain their sign; the
+separate `max_sampled_residual` summary remains a nonnegative magnitude.
+External version-2 adapters may include empirical
 and symbolic rows in one report. A callable PDECert result can appear beside an
 unsupported baseline row; loading such saved evidence does not require PyTorch.
 No method result is mapped to another method's status, and no overall decision,

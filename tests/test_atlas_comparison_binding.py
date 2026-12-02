@@ -16,6 +16,7 @@ from unittest.mock import patch
 from pdecert import (
     ATLAS_BOUND_COMPARISON_VERSION,
     AtlasComparisonError,
+    atlas_evaluation_sha256,
     compare_atlas_reports,
     evaluate_atlas_baseline,
     evaluate_cross_artifact_atlas,
@@ -155,6 +156,51 @@ class AtlasComparisonBindingTests(unittest.TestCase):
         self.assertEqual(legacy, self.bound(evaluation, baseline, atlas_path=None))
         self.assertEqual(legacy["comparison_version"], 1)
         self.assertEqual(legacy["comparison_scope"], "declared_identity_and_native_evidence_only")
+
+    def test_signed_witnesses_preserve_native_reports_and_digests_in_api_and_cli(self):
+        for version in (1, 2):
+            digests = {}
+            for residual in (2.0, -2.0):
+                evaluation, baseline = self.pair(version)
+                report = _saved_report(constraint="Fisher KPP PDE")
+                report["witness"]["residual"] = residual
+                report["evidence_events"][0]["witness"]["residual"] = residual
+                evaluation["records"][0]["report"] = report
+                digests[residual] = atlas_evaluation_sha256(evaluation)
+                for atlas_path in (None, ATLAS):
+                    with self.subTest(version=version, residual=residual, atlas_path=atlas_path):
+                        result = compare_atlas_reports(evaluation, baseline, atlas_path=atlas_path)
+                        self.assertEqual(result["records"][0]["pdecert"]["report"], report)
+                        self.assertEqual(
+                            result["sources"]["evaluation"]["report_sha256"], digests[residual]
+                        )
+                        with tempfile.TemporaryDirectory() as directory:
+                            paths = _write_pair(Path(directory), evaluation, baseline)
+                            arguments = [] if atlas_path is None else ["--atlas", str(atlas_path)]
+                            code, output, errors = self.run_cli(*paths, *arguments)
+                        self.assertEqual((code, errors), (0, ""))
+                        self.assertEqual(json.loads(output), result)
+            self.assertNotEqual(digests[2.0], digests[-2.0])
+
+    def test_signed_witness_does_not_allow_negative_sampled_magnitude_in_api_or_cli(self):
+        for version in (1, 2):
+            evaluation, baseline = self.pair(version)
+            report = _saved_report(constraint="Fisher KPP PDE")
+            report["witness"]["residual"] = -2.0
+            report["evidence_events"][0]["witness"]["residual"] = -2.0
+            report["max_sampled_residual"] = -2.0
+            evaluation["records"][0]["report"] = report
+            for atlas_path in (None, ATLAS):
+                with self.subTest(version=version, atlas_path=atlas_path):
+                    message = r"max_sampled_residual: must be nonnegative"
+                    with self.assertRaisesRegex(AtlasComparisonError, message):
+                        compare_atlas_reports(evaluation, baseline, atlas_path=atlas_path)
+                    with tempfile.TemporaryDirectory() as directory:
+                        paths = _write_pair(Path(directory), evaluation, baseline)
+                        arguments = [] if atlas_path is None else ["--atlas", str(atlas_path)]
+                        code, output, errors = self.run_cli(*paths, *arguments)
+                    self.assertEqual((code, output), (INPUT_ERROR, ""))
+                    self.assertRegex(errors, message)
 
     def test_bound_output_and_inputs_are_independent_nested_copies(self):
         evaluation, baseline = self.pair(2)
