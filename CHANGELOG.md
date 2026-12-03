@@ -6,6 +6,10 @@ All notable changes to PDECert are documented here.
 
 ### Fixed
 
+- Native report readers reject integer values outside the finite float range
+  with a field-specific `ReportSchemaError` instead of leaking `OverflowError`.
+  Supported numeric values, signed witnesses and evidence semantics are unchanged.
+
 - Source distributions retain the BibTeX citation linked by the README. Package
   CI checks its bytes and exercises saved Atlas binding, including isolated CLI
   calls, against both core-only wheel and source installs.

@@ -1,5 +1,6 @@
 import json
 import math
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -181,6 +182,78 @@ def test_report_magnitudes_remain_nonnegative(quantity, decision_events):
 
     with pytest.raises(ReportSchemaError, match=rf"\.{quantity}: must be nonnegative$"):
         report_from_dict(payload)
+
+
+@pytest.mark.parametrize("reader", ["dictionary", "file"])
+@pytest.mark.parametrize("value", [10**400, -(10**400)], ids=["positive", "negative"])
+@pytest.mark.parametrize(
+    ("event_name", "numeric_path"),
+    [
+        ("empirical_refutation", ("max_sampled_residual",)),
+        ("empirical_refutation", ("witness", "point", "x")),
+        ("empirical_refutation", ("witness", "residual")),
+        ("empirical_refutation", ("evidence_events", 0, "witness", "point", "x")),
+        ("empirical_refutation", ("evidence_events", 0, "witness", "residual")),
+        ("bound", ("evidence_events", 0, "bound", "upper_bound")),
+        ("bound", ("evidence_events", 0, "bound", "constants", "C")),
+    ],
+)
+def test_report_rejects_numbers_outside_float_range(
+    reader, value, event_name, numeric_path, decision_events, tmp_path
+):
+    event = decision_events[event_name]
+    payload = Report(
+        status=Status.PROVED if event_name == "bound" else Status.REFUTED,
+        decision_evidence=event.level,
+        witness=event.witness,
+        evidence_events=[event],
+    ).to_dict()
+    target = payload
+    for key in numeric_path[:-1]:
+        target = target[key]
+    target[numeric_path[-1]] = value
+    path = "$" + "".join(f"[{key}]" if isinstance(key, int) else f".{key}" for key in numeric_path)
+    message = rf"^{re.escape(path)}: must be a finite number$"
+    file_path = tmp_path / "out-of-range-report.json"
+    file_path.write_text(json.dumps(payload, allow_nan=False), encoding="utf-8")
+    with pytest.raises(ReportSchemaError, match=message):
+        if reader == "file":
+            load_report(file_path)
+        else:
+            report_from_dict(payload)
+    if numeric_path[0] == "evidence_events":
+        with pytest.raises(ReportSchemaError, match=message):
+            evidence_event_from_dict(payload["evidence_events"][0], "$.evidence_events[0]")
+
+
+@pytest.mark.parametrize("value", [10**300, -(10**300)], ids=["positive", "negative"])
+def test_report_retains_representable_large_numbers(value, tmp_path):
+    witness = Witness("synthetic residual", {"x": value}, value, "Synthetic transport data.")
+    report = Report(
+        status=Status.REFUTED,
+        decision_evidence=EvidenceLevel.EMPIRICAL,
+        witness=witness,
+        max_sampled_residual=abs(value),
+        evidence_events=[
+            EvidenceEvent(
+                obligation_id="constraint:0",
+                checker="synthetic-checker",
+                kind=EvidenceKind.EMPIRICAL_COUNTEREXAMPLE,
+                outcome=EvidenceOutcome.REFUTED,
+                level=EvidenceLevel.EMPIRICAL,
+                detail="Synthetic transport data, not a mathematical counterexample.",
+                witness=witness,
+            )
+        ],
+    )
+    payload = report.to_dict()
+    loaded = report_from_dict(payload)
+    assert loaded.witness.point == {"x": float(value)}
+    assert loaded.witness.residual == float(value)
+    assert loaded.max_sampled_residual == float(abs(value))
+    path = tmp_path / "large-report.json"
+    dump_report(report, path)
+    assert load_report(path).to_dict() == loaded.to_dict()
 
 
 @pytest.mark.parametrize("status", [Status.PROVED, Status.INCONCLUSIVE])

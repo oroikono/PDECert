@@ -77,7 +77,10 @@ def _enum(enum_type: type[_EnumType], value: object, path: str) -> _EnumType:
 def _finite_number(value: object, path: str, *, nonnegative: bool = False) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise _error(path, "must be a finite number")
-    numeric = float(value)
+    try:
+        numeric = float(value)
+    except OverflowError as error:
+        raise _error(path, "must be a finite number") from error
     if not math.isfinite(numeric):
         raise _error(path, "must be a finite number")
     if nonnegative and numeric < 0:

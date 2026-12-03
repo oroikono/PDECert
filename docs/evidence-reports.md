@@ -40,11 +40,26 @@ evidence event. The sign does not change the report's evidence level or status.
 remain nonnegative. Numeric witness residuals must be finite in JSON; symbolic
 text and the existing `"infinity"` and `"-infinity"` string forms remain readable.
 
+Numeric values in sampled maxima, witnesses and bound payloads are normalized
+to Python floats. Integers outside their finite range, such as `10**400`, raise
+`ReportSchemaError` with the affected
+field path through `report_from_dict`, `load_report`, and
+`evidence_event_from_dict`. This is a transport-range check; no value is clamped
+or converted to a string. Representable large numbers and the existing symbolic
+text and infinity string forms retain their current behavior.
+
 The constant-residual checker fixture in `tests/test_reports.py` exercises this
 round trip through the checker registry, JSON schema and both Python readers:
 
 ```bash
 python -m pytest tests/test_reports.py -k signed_refutation
+```
+
+The numeric-range fixtures exercise decision witnesses, event witnesses,
+sampled maxima, bound upper bounds and constants through the native readers:
+
+```bash
+python -m pytest tests/test_reports.py -k 'outside_float_range or representable_large_numbers'
 ```
 
 ## Interpret evidence conservatively
