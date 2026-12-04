@@ -22,6 +22,12 @@ and the declared initial and boundary traces. The committed evaluation exactly
 proves the symbolic lane and empirically refutes the PINN with a PDE-residual
 witness of approximately `2.34e-2` at the configured tolerance.
 
+The unchanged frozen PINN is also available in the separate
+[`Burgers Atlas intake`](../corpus/burgers/README.md), with a candidate-free
+template, a derived portable integrity envelope and a pending annotation.
+This intake preserves the recorded training provenance; it adds no new natural
+symbolic output or independent label and leaves the Fisher--KPP Atlas unchanged.
+
 ### Fisher--KPP traveling front
 
 The second pair uses

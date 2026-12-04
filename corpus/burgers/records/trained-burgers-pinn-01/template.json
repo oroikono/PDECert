@@ -1,0 +1,43 @@
+{
+  "conditions": [
+    {
+      "expression": "At(u, t, 0) - (1/2 - tanh(5*x))",
+      "name": "initial condition"
+    },
+    {
+      "expression": "At(u, x, -1) - (1/2 - tanh(5*(-1-t/2)))",
+      "name": "left boundary"
+    },
+    {
+      "expression": "At(u, x, 1) - (1/2 - tanh(5*(1-t/2)))",
+      "name": "right boundary"
+    }
+  ],
+  "domains": {
+    "t": [
+      0.0,
+      1.0
+    ],
+    "x": [
+      -1.0,
+      1.0
+    ]
+  },
+  "field_names": [
+    "u"
+  ],
+  "name": "Viscous Burgers traveling wave",
+  "parameters": {},
+  "pde_residuals": [
+    {
+      "expression": "D(u, t) + u*D(u, x) - D(u, x, 2)/10",
+      "name": "Burgers PDE"
+    }
+  ],
+  "solution_semantics": "classical_strong",
+  "template_version": 1,
+  "variables": [
+    "x",
+    "t"
+  ]
+}

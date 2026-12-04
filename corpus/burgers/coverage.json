@@ -1,0 +1,12 @@
+{
+  "coverage_version": 1,
+  "records": {
+    "trained-burgers-pinn-01": {
+      "artifact_type": "callable_model",
+      "pde_families": [
+        "viscous_burgers"
+      ],
+      "spatial_dimension": 1
+    }
+  }
+}

@@ -28,6 +28,10 @@ All notable changes to PDECert are documented here.
 
 ### Added
 
+- A separate Burgers callable Atlas v2 intake with unchanged frozen weights,
+  a candidate-free classical template, a derived legacy-to-v2 integrity envelope,
+  pending review and core/optional-autodiff tests. No new training or labels.
+
 - Explicit source-Atlas binding for saved-report comparisons through `--atlas`
   and `atlas_path`. Version-2 comparisons check actual source identity, record
   membership and obligation scope without changing native evidence or replaying
