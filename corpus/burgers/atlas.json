@@ -1,0 +1,5 @@
+{
+  "atlas_version": 2,
+  "description": "One previously trained Burgers PINN with retained provenance and pending review.",
+  "name": "PDECert Burgers callable intake"
+}

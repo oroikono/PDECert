@@ -1,0 +1,38 @@
+{
+  "annotation": {
+    "annotators": [],
+    "failure_modes": [],
+    "rationale": null,
+    "status": "pending",
+    "verdict": null
+  },
+  "artifact_type": "callable_model",
+  "files": {
+    "artifact": {
+      "path": "artifact.json",
+      "sha256": "26dc2309edbadaaa1c31284e2ef0576205768861f048a98247bcd36ad165968e"
+    },
+    "integrity": {
+      "path": "integrity.json",
+      "sha256": "a10dc0d6ea6b596f78b0a5898e98427a278c21494d2c51414df8874ecc2c4616"
+    },
+    "problem": {
+      "path": "template.json",
+      "sha256": "587af67cfc4e9131fff8215388b2b351fe6d87c5b692ab050cb1cae6549d77ad"
+    }
+  },
+  "id": "trained-burgers-pinn-01",
+  "origin": {
+    "generated_at": "2026-08-27T07:28:27.342488+00:00",
+    "identifier": "burgers-pinn-seed-20260827",
+    "input": "{\"architecture\": {\"activation\": \"tanh\", \"dtype\": \"float64\", \"hidden_widths\": [16, 16], \"input_names\": [\"x\", \"t\"], \"output_names\": [\"u\"], \"type\": \"dense_mlp\"}, \"description\": \"Recorded configuration and import sources; original CLI not recorded.\", \"source_artifact\": \"benchmarks/matched/burgers-classical-01/pinn.json\", \"source_integrity\": \"benchmarks/matched/burgers-classical-01/integrity.json\", \"training_configuration\": {\"collocation\": {\"initial_points\": 33, \"pde_grid\": {\"t_points\": 17, \"x_points\": 17}, \"points_per_boundary\": 33}, \"device\": \"cpu\", \"learning_rate\": 0.003, \"loss_weights\": {\"boundary\": 10.0, \"initial\": 10.0, \"pde\": 1.0}, \"method\": \"physics_informed_collocation\", \"optimizer\": \"Adam\", \"seed\": 20260827, \"steps\": 3000, \"torch_version\": \"2.5.1+cu121\"}}",
+    "kind": "trained_model",
+    "license": "MIT",
+    "producer": "PDECert Euler training fixture",
+    "revision": "7c811120e55f593369cf05cdc44847977ea32b32",
+    "source_url": "https://github.com/oroikono/PDECert",
+    "version": "torch-2.5.1+cu121"
+  },
+  "problem_id": "burgers-traveling-wave-classical-01",
+  "record_version": 1
+}
