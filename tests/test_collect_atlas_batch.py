@@ -1,17 +1,23 @@
+import builtins
 import copy
+import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import nullcontext, redirect_stdout
+from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 from experiments.collect_atlas_batch import (
     CollectionError,
     _case_payload,
     _validate_observed_model,
     extract_fields,
+    generate,
     load_manifest,
     materialize,
     prompt_for,
@@ -99,6 +105,7 @@ class AtlasBatchCollectionTests(unittest.TestCase):
                     _validate_observed_model(self.manifest, local_files_only=True)
 
     def _transcript(self, manifest, case, response):
+        # Synthetic transport fixture; no model inference or natural output.
         return {
             "batch_id": manifest["id"],
             "case_id": case["id"],
@@ -109,6 +116,223 @@ class AtlasBatchCollectionTests(unittest.TestCase):
             "response": response,
             "transformers_version": "4.55.4",
         }
+
+    def _without_model_setup(self, manifest, directory):
+        original_import = builtins.__import__
+
+        def guarded_import(name, *args, **kwargs):
+            if name.split(".")[0] in {"torch", "transformers", "huggingface_hub"}:
+                raise AssertionError(f"resume preflight imported {name}")
+            return original_import(name, *args, **kwargs)
+
+        with (
+            patch("builtins.__import__", side_effect=guarded_import),
+            patch("experiments.collect_atlas_batch._validate_observed_model") as observed,
+            redirect_stdout(io.StringIO()),
+        ):
+            generate(manifest, directory)
+        observed.assert_not_called()
+
+    def test_completed_resume_preserves_even_unparseable_attempts_without_model_setup(self):
+        manifest = copy.deepcopy(self.manifest)
+        manifest["cases"] = manifest["cases"][:3]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            saved = {}
+            for index, (case, response) in enumerate(
+                zip(manifest["cases"], ("", "  \n", "No FINAL expression."))
+            ):
+                transcript = self._transcript(manifest, case, response)
+                if index == 1:
+                    transcript["generated_at"] = "2026-08-24T16:00:00Z"
+                transcript["transformers_version"] = "historical-runtime"
+                path = root / f"{case['id']}.json"
+                saved[path] = json.dumps(transcript, indent=3).encode() + b"\n"
+                path.write_bytes(saved[path])
+            self._without_model_setup(manifest, root)
+            self.assertEqual({path: path.read_bytes() for path in root.iterdir()}, saved)
+            report = materialize(
+                manifest, root, root / "atlas", root / "report.json", root / "rejections"
+            )
+            self.assertEqual(
+                [row["status"] for row in report["outcomes"]], ["not_materialized"] * 3
+            )
+            for path, content in saved.items():
+                self.assertEqual((root / "rejections" / path.name).read_bytes(), content)
+                self.assertEqual(path.read_bytes(), content)
+
+    def test_completed_resume_cli_runs_with_retained_synthetic_transcript(self):
+        manifest = copy.deepcopy(self.manifest)
+        manifest["cases"] = manifest["cases"][:1]
+        case = manifest["cases"][0]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest_path = root / "manifest.json"
+            manifest_path.write_text(json.dumps(manifest))
+            run = root / "run"
+            run.mkdir()
+            path = run / f"{case['id']}.json"
+            content = json.dumps(self._transcript(manifest, case, "")).encode()
+            path.write_bytes(content)
+            command = [
+                sys.executable,
+                "-m",
+                "experiments.collect_atlas_batch",
+                "generate",
+                str(manifest_path),
+                "--run-directory",
+                str(run),
+                "--local-files-only",
+            ]
+            result = subprocess.run(command, capture_output=True, text=True, check=False)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(path.read_bytes(), content)
+            conflicting = json.loads(content)
+            conflicting["prompt"] = "another problem"
+            path.write_text(json.dumps(conflicting))
+            invalid = path.read_bytes()
+            result = subprocess.run(command, capture_output=True, text=True, check=False)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(str(path), result.stderr)
+            self.assertIn("prompt does not match", result.stderr)
+            self.assertEqual(path.read_bytes(), invalid)
+
+    def test_resume_rejects_conflicting_or_incomplete_metadata_before_model_setup(self):
+        manifest = copy.deepcopy(self.manifest)
+        manifest["cases"] = manifest["cases"][:1]
+        case = manifest["cases"][0]
+        valid = self._transcript(manifest, case, "FINAL u: 0")
+        changes = {
+            "batch_id": "another-batch",
+            "case_id": "another-case",
+            "model": {**manifest["model"], "revision": "0" * 40},
+            "generation": {**manifest["generation"], "max_new_tokens": 161},
+            "prompt": "a different problem",
+            "response": None,
+            "generated_at": "not-a-timestamp",
+            "transformers_version": "",
+        }
+        variants = [(name, {**valid, name: value}) for name, value in changes.items()]
+        variants += [
+            (f"missing {name}", {k: v for k, v in valid.items() if k != name}) for name in valid
+        ]
+        variants += [
+            ("unknown field", {**valid, "unknown": "value"}),
+            ("naive timestamp", {**valid, "generated_at": "2026-08-24T16:00:00"}),
+            ("nontext timestamp", {**valid, "generated_at": 1}),
+            ("nontext version", {**valid, "transformers_version": 1}),
+            (
+                "float token budget",
+                {**valid, "generation": {**manifest["generation"], "max_new_tokens": 160.0}},
+            ),
+            (
+                "integer sampling flag",
+                {**valid, "generation": {**manifest["generation"], "do_sample": 0}},
+            ),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / f"{case['id']}.json"
+            for name, transcript in variants:
+                with self.subTest(name=name):
+                    content = json.dumps(transcript).encode()
+                    path.write_bytes(content)
+                    with self.assertRaises(CollectionError):
+                        self._without_model_setup(manifest, root)
+                    self.assertEqual(path.read_bytes(), content)
+
+    def test_resume_rejects_malformed_or_ambiguous_json_without_model_setup(self):
+        manifest = copy.deepcopy(self.manifest)
+        manifest["cases"] = manifest["cases"][:1]
+        case = manifest["cases"][0]
+        valid = json.dumps(self._transcript(manifest, case, "FINAL u: 0"))
+        variants = [
+            b"{",
+            b"[]",
+            b"\xff",
+            (valid[:-1] + ', "batch_id": "another-batch"}').encode(),
+            (valid[:-1] + ', "batch_id": ' + json.dumps(manifest["id"]) + "}").encode(),
+            valid.replace('"max_new_tokens": 160', '"max_new_tokens": NaN').encode(),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / f"{case['id']}.json"
+            for content in variants:
+                with self.subTest(content=content):
+                    path.write_bytes(content)
+                    with self.assertRaises(CollectionError):
+                        self._without_model_setup(manifest, root)
+                    self.assertEqual(path.read_bytes(), content)
+
+    def test_invalid_later_transcript_prevents_generating_an_earlier_missing_case(self):
+        manifest = copy.deepcopy(self.manifest)
+        manifest["cases"] = manifest["cases"][:2]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            case = manifest["cases"][1]
+            content = json.dumps(self._transcript(manifest, case, "unparseable answer"))
+            content = content.replace(manifest["id"], "another-batch")
+            path = root / f"{case['id']}.json"
+            path.write_text(content)
+            with self.assertRaisesRegex(CollectionError, "identifier does not match"):
+                self._without_model_setup(manifest, root)
+            self.assertEqual(list(root.iterdir()), [path])
+            self.assertEqual(path.read_text(), content)
+
+    def test_partial_resume_only_generates_missing_cases_with_mock_model(self):
+        manifest = copy.deepcopy(self.manifest)
+        manifest["cases"] = manifest["cases"][:2]
+        retained, missing = manifest["cases"]
+        tokenizer = MagicMock(eos_token_id=7)
+        tokenizer.apply_chat_template.return_value = "rendered prompt"
+        tokenizer.return_value.to.return_value = {"input_ids": SimpleNamespace(shape=(1, 4))}
+        tokenizer.decode.return_value = "mock response without a valid candidate"
+        model = Mock(device="cpu")
+        model.generate.return_value = MagicMock()
+        transformers = SimpleNamespace(
+            __version__="mock-runtime",
+            AutoTokenizer=SimpleNamespace(from_pretrained=Mock(return_value=tokenizer)),
+            AutoModelForCausalLM=SimpleNamespace(from_pretrained=Mock(return_value=model)),
+        )
+        torch = SimpleNamespace(inference_mode=Mock(return_value=nullcontext()))
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / f"{retained['id']}.json"
+            content = json.dumps(self._transcript(manifest, retained, "")).encode()
+            path.write_bytes(content)
+            with (
+                patch.dict(sys.modules, {"torch": torch, "transformers": transformers}),
+                patch("experiments.collect_atlas_batch._validate_observed_model") as observed,
+                redirect_stdout(io.StringIO()),
+            ):
+                generate(manifest, root, local_files_only=True)
+            observed.assert_called_once_with(manifest, local_files_only=True)
+            self.assertEqual(path.read_bytes(), content)
+            saved = json.loads((root / f"{missing['id']}.json").read_text())
+            self.assertEqual(saved["case_id"], missing["id"])
+            self.assertEqual(saved["prompt"], prompt_for(missing))
+            self.assertEqual(saved["response"], tokenizer.decode.return_value)
+            self.assertEqual(saved["transformers_version"], "mock-runtime")
+            self.assertEqual(saved["generation"], manifest["generation"])
+            self.assertEqual(saved["model"], manifest["model"])
+            self.assertIsNotNone(datetime.fromisoformat(saved["generated_at"]).utcoffset())
+        transformers.AutoTokenizer.from_pretrained.assert_called_once_with(
+            manifest["model"]["identifier"],
+            revision=manifest["model"]["revision"],
+            local_files_only=True,
+        )
+        transformers.AutoModelForCausalLM.from_pretrained.assert_called_once_with(
+            manifest["model"]["identifier"],
+            revision=manifest["model"]["revision"],
+            local_files_only=True,
+            torch_dtype="auto",
+            device_map="auto",
+        )
+        model.generate.assert_called_once()
+        self.assertEqual(
+            model.generate.call_args.kwargs["max_new_tokens"],
+            manifest["generation"]["max_new_tokens"],
+        )
 
     def test_materializes_a_pending_bundle_without_changing_raw_output(self):
         manifest = copy.deepcopy(self.manifest)

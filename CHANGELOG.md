@@ -6,6 +6,11 @@ All notable changes to PDECert are documented here.
 
 ### Fixed
 
+- Open-model collection validates every retained transcript before model setup
+  or generation. Conflicting metadata and malformed JSON fail with the source
+  path; matching empty or unparseable attempts remain preserved. A completed
+  batch resumes without optional collection dependencies or network access.
+
 - Source distributions retain the BibTeX citation linked by the README. Package
   CI checks its bytes and exercises saved Atlas binding, including isolated CLI
   calls, against both core-only wheel and source installs.

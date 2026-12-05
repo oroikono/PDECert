@@ -32,8 +32,28 @@ python -m experiments.collect_atlas_batch generate \
 ```
 
 Generation is greedy and the manifest pins a full model revision. Each case is
-written immediately. Existing transcripts are skipped, making an interrupted
-job resumable without silently rerunning earlier cases.
+written immediately. Before any optional import, model lookup or model load,
+the collector checks **every retained declared-case transcript** against its
+batch/case IDs, model metadata, generation settings and exact prompt. It also
+requires the recorded offset-aware timestamp, runtime version and string
+response. JSON must be unambiguous UTF-8: duplicate fields and non-standard
+constants are rejected. A malformed or conflicting transcript stops the run
+before any missing case is generated; the error names the offending file.
+
+Matching transcripts are skipped without rewriting their bytes. If all cases
+are present, the command completes without collection dependencies or network
+access. Empty, whitespace-only and unparseable responses remain completed
+attempts and are not regenerated. The materializer accounts for those answers
+as separate rejection outcomes. A resumed run may use a different Transformers
+version for missing cases; each transcript retains its own recorded version.
+
+Use one writer per run directory. Resume validation assumes stable files and is
+not a concurrent-writer or hostile-filesystem guarantee. Its scope is retained-
+metadata consistency, not authenticated execution or full manifest identity:
+historical transcripts do not bind a complete problem-object digest or retain
+the tokenizer/chat-template bytes. Keep the original manifest and environment
+receipts; do not repair a conflicting transcript or rerun a frozen attempt to
+make it pass validation.
 
 On a compute node without network access, first download the pinned snapshot on
 a connected host into the same Hugging Face cache. Then add
@@ -72,3 +92,17 @@ Every materialized record remains `pending`. Run human review under
 `corpus/LABELING.md` before exposing verifier or baseline outcomes to the
 reviewer. Collection success, parseability, and mathematical validity are
 separate questions.
+
+## Test resume without inference
+
+From a core/dev checkout, run:
+
+```bash
+python -m pytest tests/test_collect_atlas_batch.py
+```
+
+The tests use explicitly synthetic transcript fixtures. They exercise a complete
+resume through the actual CLI, conflicting or malformed metadata, byte-preserved
+unparseable answers, and failure before model setup when a later transcript is
+invalid. A separate mock-model test checks that only missing cases are generated;
+it is not an integration test of Transformers or a new natural collection run.
