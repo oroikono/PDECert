@@ -32,6 +32,16 @@ _PROBLEM_FIELDS = {
     "variables",
 }
 _RECORD_FILES = frozenset({"case.json", "raw-output.txt", "record.json"})
+_TRANSCRIPT_FIELDS = {
+    "batch_id",
+    "case_id",
+    "generated_at",
+    "generation",
+    "model",
+    "prompt",
+    "response",
+    "transformers_version",
+}
 
 
 class CollectionError(ValueError):
@@ -60,10 +70,41 @@ def _text(value: object, path: str) -> str:
 
 
 def _read_json(path: Path) -> dict[str, Any]:
+    def unique_object(pairs):
+        value = {}
+        for key, item in pairs:
+            if key in value:
+                raise CollectionError(f"{path}: duplicate JSON field: {key}")
+            value[key] = item
+        return value
+
+    def reject_constant(value):
+        raise CollectionError(f"{path}: non-standard JSON constant: {value}")
+
     try:
-        return _object(json.loads(path.read_text()), str(path))
+        return _object(
+            json.loads(
+                path.read_text(encoding="utf-8"),
+                object_pairs_hook=unique_object,
+                parse_constant=reject_constant,
+            ),
+            str(path),
+        )
     except json.JSONDecodeError as error:
         raise CollectionError(f"{path}: invalid JSON: {error.msg}") from error
+    except (OSError, UnicodeError) as error:
+        raise CollectionError(f"{path}: cannot read UTF-8 JSON: {error}") from error
+
+
+def _generation(value: object) -> dict[str, Any]:
+    generation = _object(value, "$.generation")
+    _exact_keys(generation, {"do_sample", "max_new_tokens"}, "$.generation")
+    if generation["do_sample"] is not False:
+        raise CollectionError("$.generation.do_sample: deterministic batches require false")
+    tokens = generation["max_new_tokens"]
+    if isinstance(tokens, bool) or not isinstance(tokens, int) or tokens < 1:
+        raise CollectionError("$.generation.max_new_tokens: expected a positive integer")
+    return generation
 
 
 def _case_payload(case: dict[str, Any], fields: dict[str, str]) -> dict[str, object]:
@@ -100,13 +141,7 @@ def load_manifest(path: str | Path) -> dict[str, Any]:
     if re.fullmatch(r"[0-9a-f]{40}", revision) is None:
         raise CollectionError("$.model.revision: expected a full 40-character Git revision")
 
-    generation = _object(manifest["generation"], "$.generation")
-    _exact_keys(generation, {"do_sample", "max_new_tokens"}, "$.generation")
-    if generation["do_sample"] is not False:
-        raise CollectionError("$.generation.do_sample: deterministic batches require false")
-    tokens = generation["max_new_tokens"]
-    if isinstance(tokens, bool) or not isinstance(tokens, int) or tokens < 1:
-        raise CollectionError("$.generation.max_new_tokens: expected a positive integer")
+    _generation(manifest["generation"])
 
     cases = manifest["cases"]
     if not isinstance(cases, list) or not cases:
@@ -221,7 +256,22 @@ def generate(
     *,
     local_files_only: bool = False,
 ) -> None:
-    """Generate every missing transcript once with the pinned open model."""
+    """Validate retained attempts, then generate only missing transcripts."""
+
+    missing_cases = []
+    for case in manifest["cases"]:
+        destination = run_directory / f"{case['id']}.json"
+        if destination.exists():
+            transcript = _read_json(destination)
+            try:
+                _validate_transcript(manifest, case, transcript)
+            except CollectionError as error:
+                raise CollectionError(f"{destination}: {error}") from error
+            print(f"skip {case['id']}: validated transcript exists")
+        else:
+            missing_cases.append(case)
+    if not missing_cases:
+        return
 
     try:
         import torch
@@ -246,11 +296,8 @@ def generate(
     )
     model.eval()
     run_directory.mkdir(parents=True, exist_ok=True)
-    for case in manifest["cases"]:
+    for case in missing_cases:
         destination = run_directory / f"{case['id']}.json"
-        if destination.exists():
-            print(f"skip {case['id']}: transcript exists")
-            continue
         prompt = prompt_for(case)
         messages = [
             {
@@ -299,19 +346,38 @@ def _pending_annotation() -> dict[str, object]:
     }
 
 
+def _validate_transcript(
+    manifest: dict[str, Any],
+    case: dict[str, Any],
+    transcript: dict[str, Any],
+) -> None:
+    _exact_keys(transcript, _TRANSCRIPT_FIELDS, "transcript")
+    if transcript.get("batch_id") != manifest["id"] or transcript.get("case_id") != case["id"]:
+        raise CollectionError("transcript batch or case identifier does not match")
+    if transcript.get("model") != manifest["model"]:
+        raise CollectionError("transcript model metadata does not match the manifest")
+    if _generation(transcript["generation"]) != manifest["generation"]:
+        raise CollectionError("transcript generation settings do not match the manifest")
+    if transcript.get("prompt") != prompt_for(case):
+        raise CollectionError("transcript prompt does not match the predeclared case")
+    timestamp = _text(transcript["generated_at"], "$.generated_at")
+    try:
+        parsed = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+    except ValueError as error:
+        raise CollectionError("$.generated_at: expected an ISO 8601 timestamp") from error
+    if parsed.tzinfo is None:
+        raise CollectionError("$.generated_at: timestamp must include a UTC offset")
+    _text(transcript["transformers_version"], "$.transformers_version")
+    if not isinstance(transcript["response"], str):
+        raise CollectionError("$.response: expected a string (an empty attempt is retained)")
+
+
 def _bundle_payloads(
     manifest: dict[str, Any],
     case: dict[str, Any],
     transcript: dict[str, Any],
 ) -> dict[str, bytes]:
-    if transcript.get("batch_id") != manifest["id"] or transcript.get("case_id") != case["id"]:
-        raise CollectionError("transcript batch or case identifier does not match")
-    if transcript.get("model") != manifest["model"]:
-        raise CollectionError("transcript model metadata does not match the manifest")
-    if transcript.get("generation") != manifest["generation"]:
-        raise CollectionError("transcript generation settings do not match the manifest")
-    if transcript.get("prompt") != prompt_for(case):
-        raise CollectionError("transcript prompt does not match the predeclared case")
+    _validate_transcript(manifest, case, transcript)
     raw_output = _text(transcript.get("response"), "$.response")
     fields = extract_fields(raw_output, case["fields"])
     serialized_case = _case_payload(case, fields)

@@ -230,6 +230,14 @@ model’s reasoning, or measure broad agent accuracy. Hosted provider behavior i
 not fully pinned by a Hub revision; deployment, routing, and server-side
 configuration can change.
 
+Open-model collection resume checks retained transcript metadata against the
+declared batch, case, model, generation settings and prompt before model setup.
+It preserves empty or unparseable attempts instead of regenerating them. This
+does not authenticate the recorded timestamp or execution, bind the complete
+problem object, or recover missing tokenizer/chat-template receipts. Use one
+writer per run directory; concurrent mutation and hostile filesystems are not
+covered by this consistency check.
+
 ### Baseline fairness
 
 Saved-report comparison checks matching declared identities by default. Its
