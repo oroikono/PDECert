@@ -1,0 +1,33 @@
+{
+  "base_revision": "6a75c536be1d35aea6e4055efc1f5340cd3cf4b5",
+  "collection_receipt_version": 1,
+  "completed_at": "2026-12-06T08:14:21.726031+00:00",
+  "environment": {
+    "machine": "arm64",
+    "mpmath_version": "1.3.0",
+    "platform": "darwin",
+    "python_version": "3.12.13",
+    "sympy_version": "1.14.0"
+  },
+  "files_sha256": {
+    "contract.json": "8ca6e8d2c43f95574a6d521430d205fa3ad172229ca504fed56135401da38209",
+    "outcome.json": "72d22b20beef04b27b3c872565cfc25e35e6345f5a12f2711f15fbfd8a14ee34",
+    "solver-input.json": "4a91242922ad4adfbfc4577733131efad8a5518e9828a7cb15ca1fb667b58e12",
+    "started.json": "60a11defe599fb7379d0b8b31b34a207a59c641271727b9c81b852c4d56c1f27",
+    "worker-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "worker-stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "outcome": {
+    "error_type": "NotImplementedError",
+    "reason": "Initial conditions produced too many solutions for constants",
+    "status": "solver_error"
+  },
+  "problem_id": "burgers-traveling-wave-classical-01",
+  "scope": "Previously exposed manufactured problem; supplied traveling-wave reduction, not unguided PDE discovery or a fresh holdout.",
+  "source_files_sha256": {
+    "experiments/burgers_symbolic_contract.json": "8ca6e8d2c43f95574a6d521430d205fa3ad172229ca504fed56135401da38209",
+    "experiments/collect_burgers_symbolic.py": "e9794de6c8f507ca6b2bea92039a954c212525747a98c33f1e1a0c2537459d24"
+  },
+  "started_at": "2026-12-06T08:14:20.913053+00:00",
+  "status": "solver_error"
+}

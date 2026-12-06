@@ -9,6 +9,12 @@ rank solvers or transfer correctness from one artifact to another.
 
 ### Viscous Burgers traveling wave
 
+A separate [symbolic-solver collection](burgers-symbolic-collection.md) retains
+one failed SymPy attempt for a supplied traveling-wave IVP on this same task.
+The solver returned no candidate; its input, error and provenance are preserved.
+The original analytical control is unchanged, and no new symbolic partner or
+human label is claimed.
+
 The first pair uses
 
 \[

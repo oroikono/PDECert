@@ -1,0 +1,10 @@
+{
+  "equation": "Eq(Derivative(U(z), z), 5*U(z)**2 - 5*U(z) - 15/4)",
+  "function": "U(z)",
+  "hint": "separable",
+  "ics": {
+    "U(0)": "1/2"
+  },
+  "identifier": "sympy.dsolve",
+  "simplify": true
+}

@@ -196,6 +196,16 @@ declared traces, and the preserved open-model proposal still awaits independent
 human review. These fixtures test artifact and evidence contracts; they are not
 claims of state-of-the-art PINN evaluation or representative LLM reasoning.
 
+The separate Burgers symbolic collection supplies a traveling-wave ansatz and
+reduced IVP to SymPy on this already exposed manufactured task. The retained
+attempt failed during initial-condition constant selection and returned no
+candidate, raw equation, annotation or PDE report. This is a solver failure,
+not an invalid solution or evidence that the mathematical task has no solution.
+If a later separately planned attempt returns an explicit candidate, generator
+and verifier still share SymPy: agreement is correlated CAS evidence, not
+independent rigorous reproduction or unguided discovery. See the
+[collection scope](docs/burgers-symbolic-collection.md).
+
 ### Labels and reference uncertainty
 
 The [reference-field metric API](docs/reference-fields.md) compares supplied
