@@ -1,0 +1,37 @@
+{
+  "base_revision": "09b0dd9f8b917b749eeb0d584a9ff561dc8181fc",
+  "collection_receipt_version": 1,
+  "completed_at": "2026-12-07T08:10:31.954757+00:00",
+  "environment": {
+    "machine": "arm64",
+    "mpmath_version": "1.3.0",
+    "platform": "darwin",
+    "python_version": "3.12.13",
+    "sympy_version": "1.14.0"
+  },
+  "files_sha256": {
+    "contract.json": "21ac24387b431e51f07d2595583a602b5fd49f0822ebd83e68516c72b24e6534",
+    "outcome.json": "9d7d397577e34260c93ed567df31e5100b353cb25c32cecee7285bc9c3d2f764",
+    "solver-input.json": "80bc987a45e1f3759ad10b5c6d0d9bcd9758ae60caf17fe637ea2bd67644297b",
+    "started.json": "2b4507cd364bb75ff6ace579f37fb35728a93ff60ef27cc70dc24f7a86ccbb8c",
+    "sympy-burgers-rational-01/case.json": "e41c8e78d9046c5f60062b6ddb803d916f3b4e83f80eb6591b9596f8df988287",
+    "sympy-burgers-rational-01/raw-output.txt": "cb2983fddd4cff7e937e48d9d0f633a8dc06710b292217a6f026ed48463ae367",
+    "sympy-burgers-rational-01/record.json": "291f173a45dd8ff3c9fd200299e2fd946ec4740a3f21c6696f443c6d6a7e4409",
+    "worker-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "worker-stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "outcome": {
+    "status": "materialized_pending_review"
+  },
+  "problem_id": "burgers-traveling-wave-classical-01",
+  "scope": "Previously exposed manufactured problem; supplied traveling-wave reduction, not unguided PDE discovery or a fresh holdout.",
+  "source_files_sha256": {
+    "benchmarks/matched/burgers-classical-01/sympy/receipt.json": "0ea13ffac49357f5a6f634a482415264d7d33d254c3ca5eb8d2194b2f06371e7",
+    "experiments/burgers_rational_contract.json": "21ac24387b431e51f07d2595583a602b5fd49f0822ebd83e68516c72b24e6534",
+    "experiments/collect_burgers_rational.py": "6f0fa398c096e795d5e22aefbbe4d9579ce1e5fc1547c52811edcdb55605995b",
+    "experiments/collect_burgers_symbolic.py": "e9794de6c8f507ca6b2bea92039a954c212525747a98c33f1e1a0c2537459d24"
+  },
+  "started_at": "2026-12-07T08:10:31.467843+00:00",
+  "status": "materialized_pending_review",
+  "strategy": "rational-riccati-ivp-v1"
+}

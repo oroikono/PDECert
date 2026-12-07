@@ -1,0 +1,19 @@
+{
+  "base_revision": "6a75c536be1d35aea6e4055efc1f5340cd3cf4b5",
+  "collection_receipt_version": 1,
+  "environment": {
+    "machine": "arm64",
+    "mpmath_version": "1.3.0",
+    "platform": "darwin",
+    "python_version": "3.12.13",
+    "sympy_version": "1.14.0"
+  },
+  "problem_id": "burgers-traveling-wave-classical-01",
+  "scope": "Previously exposed manufactured problem; supplied traveling-wave reduction, not unguided PDE discovery or a fresh holdout.",
+  "source_files_sha256": {
+    "experiments/burgers_symbolic_contract.json": "8ca6e8d2c43f95574a6d521430d205fa3ad172229ca504fed56135401da38209",
+    "experiments/collect_burgers_symbolic.py": "e9794de6c8f507ca6b2bea92039a954c212525747a98c33f1e1a0c2537459d24"
+  },
+  "started_at": "2026-12-06T08:14:20.913053+00:00",
+  "status": "started"
+}

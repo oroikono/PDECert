@@ -9,6 +9,12 @@ rank solvers or transfer correctness from one artifact to another.
 
 ### Viscous Burgers traveling wave
 
+A separate [symbolic-solver collection](burgers-symbolic-collection.md) preserves
+the failed separable attempt and a separately declared rational-Riccati output
+for this same supplied traveling-wave IVP. Its matched replay retains symbolic
+abstention beside the frozen PINN's empirical counterexample. The original
+analytical control is unchanged; the solver record remains pending review.
+
 The first pair uses
 
 \[

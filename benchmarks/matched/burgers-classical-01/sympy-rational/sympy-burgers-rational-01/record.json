@@ -1,0 +1,22 @@
+{
+  "annotation": {
+    "annotators": [],
+    "failure_modes": [],
+    "rationale": null,
+    "status": "pending",
+    "verdict": null
+  },
+  "id": "sympy-burgers-rational-01",
+  "origin": {
+    "generated_at": "2026-12-07T08:10:31.840106+00:00",
+    "identifier": "sympy.dsolve",
+    "input": "{\"call\": {\"equation\": \"Eq(Derivative(U(z), z), 5*U(z)**2 - 5*U(z) - 15/4)\", \"function\": \"U(z)\", \"hint\": \"1st_rational_riccati\", \"ics\": {\"U(0)\": \"1/2\"}, \"identifier\": \"sympy.dsolve\", \"simplify\": true}, \"contract_sha256\": \"21ac24387b431e51f07d2595583a602b5fd49f0822ebd83e68516c72b24e6534\", \"coordinate_substitution\": \"z = x - t/2\"}",
+    "kind": "symbolic_solver",
+    "license": "BSD-3-Clause",
+    "producer": "SymPy with a supplied traveling-wave reduction",
+    "revision": null,
+    "source_url": "https://docs.sympy.org/latest/modules/solvers/ode.html",
+    "version": "1.14.0"
+  },
+  "output_sha256": "cb2983fddd4cff7e937e48d9d0f633a8dc06710b292217a6f026ed48463ae367"
+}
