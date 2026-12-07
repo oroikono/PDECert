@@ -197,13 +197,18 @@ human review. These fixtures test artifact and evidence contracts; they are not
 claims of state-of-the-art PINN evaluation or representative LLM reasoning.
 
 The separate Burgers symbolic collection supplies a traveling-wave ansatz and
-reduced IVP to SymPy on this already exposed manufactured task. The retained
-attempt failed during initial-condition constant selection and returned no
-candidate, raw equation, annotation or PDE report. This is a solver failure,
-not an invalid solution or evidence that the mathematical task has no solution.
-If a later separately planned attempt returns an explicit candidate, generator
-and verifier still share SymPy: agreement is correlated CAS evidence, not
-independent rigorous reproduction or unguided discovery. See the
+reduced IVP to SymPy on this already exposed manufactured task. Its earlier
+separable attempt failed before returning a candidate and remains preserved.
+A separately declared rational-Riccati attempt materialized a pending record.
+At the fixed evaluation settings, the symbolic report proves the PDE identity
+but abstains on the initial and boundary identities; finite passing samples do
+not complete the proof. Its matched replay keeps that abstention separate from
+the trained PINN's empirical refutation. Callable evaluation may stop at its
+first counterexample, so represented conditions are not necessarily all sampled.
+Generator and symbolic verifier share SymPy: agreement is correlated CAS evidence,
+not independent rigorous reproduction, a fresh holdout or unguided discovery.
+Both attempts concern the same problem and do not count as independent PDE cases.
+No human label or solution-error guarantee is supplied. See the
 [collection scope](docs/burgers-symbolic-collection.md).
 
 ### Labels and reference uncertainty

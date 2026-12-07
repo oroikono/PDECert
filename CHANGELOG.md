@@ -30,8 +30,10 @@ All notable changes to PDECert are documented here.
 
 - A bounded Burgers symbolic-solver collector with a predeclared traveling-wave
   IVP, raw-first admission, source/runtime receipts and explicit failure paths.
-  The retained single attempt failed before returning a candidate; no output,
-  human label or proof result is fabricated and no alternate hint is tried.
+  The separable failure remains unchanged beside a separately declared
+  rational-Riccati output and pending record. A matched replay retains symbolic
+  abstention and empirical PINN refutation as separate native reports, without
+  proof transfer, training, aggregate verdicts or human labels.
 
 - Explicit source-Atlas binding for saved-report comparisons through `--atlas`
   and `atlas_path`. Version-2 comparisons check actual source identity, record

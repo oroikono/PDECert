@@ -1,0 +1,67 @@
+{
+  "admission": "A single explicit Eq(U(z), rhs), without unresolved constants/functions/derivatives/integrals; rhs must pass the public restricted parser. Materialize only by z -> x-t/2. Retain the exact sstr return first.",
+  "attempt_policy": "One separately planned rational-Riccati call with ICs. Retain every outcome, no alternative hint, branch selection, field repair or known-solution substitution. The earlier separable attempt remains unchanged.",
+  "collection_version": 1,
+  "id": "sympy-burgers-rational-01",
+  "problem_id": "burgers-traveling-wave-classical-01",
+  "rationale": "The rational-coefficient IVP has rational equilibrium solutions, meeting the established RationalRiccati method scope. Source inspection shows its general-solution parameterization differs from the separable method; success is not guaranteed.",
+  "reduction": {
+    "coordinate": "z = x - t/2",
+    "derivation": "nu*U''=(U-c)*U'; nu*U'=U**2/2-c*U+C. The prescribed initial trace gives U(0)=1/2 and U'(0)=-5, hence C=-3/8.",
+    "initial_value": "1/2",
+    "integration_constant": "-3/8",
+    "speed": "1/2",
+    "viscosity": "1/10"
+  },
+  "scope": "Previously exposed manufactured problem; supplied traveling-wave reduction, not unguided PDE discovery or a fresh holdout.",
+  "solver": {
+    "hint": "1st_rational_riccati",
+    "identifier": "sympy.dsolve",
+    "simplify": true,
+    "timeout_seconds": 30
+  },
+  "strategy": "rational-riccati-ivp-v1",
+  "template": {
+    "conditions": [
+      {
+        "expression": "At(u, t, 0) - (1/2 - tanh(5*x))",
+        "name": "initial condition"
+      },
+      {
+        "expression": "At(u, x, -1) - (1/2 - tanh(5*(-1-t/2)))",
+        "name": "left boundary"
+      },
+      {
+        "expression": "At(u, x, 1) - (1/2 - tanh(5*(1-t/2)))",
+        "name": "right boundary"
+      }
+    ],
+    "domains": {
+      "t": [
+        0.0,
+        1.0
+      ],
+      "x": [
+        -1.0,
+        1.0
+      ]
+    },
+    "field_names": [
+      "u"
+    ],
+    "name": "Viscous Burgers traveling wave",
+    "parameters": {},
+    "pde_residuals": [
+      {
+        "expression": "D(u, t) + u*D(u, x) - D(u, x, 2)/10",
+        "name": "Burgers PDE"
+      }
+    ],
+    "solution_semantics": "classical_strong",
+    "template_version": 1,
+    "variables": [
+      "x",
+      "t"
+    ]
+  }
+}
