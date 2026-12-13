@@ -3,7 +3,7 @@ import io
 import json
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -16,7 +16,7 @@ from experiments.review_corpus import (
     render_record,
     run_session,
 )
-from pdecert import load_corpus, load_corpus_source
+from pdecert import case_from_dict, load_corpus, load_corpus_source
 
 
 def _one_record_corpus():
@@ -35,6 +35,65 @@ class ReviewSessionTests(unittest.TestCase):
         self.assertNotIn(corpus["records"][0]["origin"]["producer"], rendered)
         self.assertNotIn("PROVED", rendered)
         self.assertNotIn("provisional", rendered.lower())
+
+    def test_existing_parametric_cards_show_coordinates_and_declared_assumptions(self):
+        corpus = load_corpus_source("corpus/community")
+        for identifier in ("qwen3-parametric-heat-01", "synthetic-heat-single-parameter"):
+            record = next(record for record in corpus["records"] if record["id"] == identifier)
+            before = copy.deepcopy(record)
+            with self.subTest(identifier=identifier):
+                rendered = render_record(record, 1, 1)
+                self.assertIn("Variables: x, t, k\n", rendered)
+                self.assertIn("Coordinates: x, t\n", rendered)
+                self.assertIn('Parameters (declared assumptions): {"k": ["positive"]}\n', rendered)
+                self.assertIn(record["raw_output"], rendered)
+                self.assertEqual(record, before)
+
+    def test_cards_distinguish_parameter_roles_and_assumptions_without_inference(self):
+        # Synthetic presentation controls, not collected artifacts or human labels.
+        record = _one_record_corpus()["records"][0]
+        record["raw_output"] = "u(n) = sin(pi*n)"
+        record["case"] = {
+            "schema_version": 3,
+            "name": "parameter scope display control",
+            "variables": ["n"],
+            "domains": {"n": [0, 1]},
+            "parameters": {},
+            "fields": {"u": "sin(pi*n)"},
+            "pde_residuals": [{"name": "zero family", "expression": "u"}],
+            "conditions": [],
+        }
+        cards = []
+        for parameters in ({}, {"n": []}, {"n": ["integer"]}):
+            record["case"]["parameters"] = parameters
+            case_from_dict(record["case"])
+            before = copy.deepcopy(record)
+            rendered = render_record(record, 1, 1)
+            cards.append(rendered)
+            with self.subTest(parameters=parameters):
+                coordinates = "(none)" if parameters else "n"
+                self.assertIn(f"Coordinates: {coordinates}\n", rendered)
+                self.assertIn(
+                    f"Parameters (declared assumptions): {json.dumps(parameters)}\n", rendered
+                )
+                self.assertNotIn("positive", rendered)
+                self.assertNotIn("nonzero", rendered)
+                self.assertEqual(record, before)
+        self.assertEqual(len(set(cards)), 3)
+
+    def test_invalid_parameter_declaration_is_rejected_before_showing_a_card(self):
+        corpus = _one_record_corpus()
+        corpus["records"][0]["case"]["parameters"] = {"x": "positive"}
+        with tempfile.TemporaryDirectory() as directory:
+            source, output = Path(directory) / "corpus.json", Path(directory) / "review.json"
+            source.write_text(json.dumps(corpus))
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                code = main([str(source), "--output", str(output)])
+            self.assertEqual(code, 2)
+            self.assertEqual(stdout.getvalue(), "")
+            self.assertIn("parameters", stderr.getvalue())
+            self.assertFalse(output.exists())
 
     def test_valid_decision_is_saved_and_completes_session(self):
         corpus = _one_record_corpus()

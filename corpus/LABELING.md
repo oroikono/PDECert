@@ -27,9 +27,37 @@ python -m experiments.review_corpus
 
 Alternatively, copy `review-template.json` to a private working file.
 
+Cards display all declared variables, the coordinates in their original order,
+and the parameter-to-assumption mapping from the validated case or template.
+For example, the community parametric heat cards show:
+
+```text
+Variables: x, t, k
+Coordinates: x, t
+Parameters (declared assumptions): {"k": ["positive"]}
+```
+
+Variables absent from the parameter mapping are coordinates. A parameter with
+`[]` has no additional declared assumptions; it remains a parameter. `{}` means
+no parameters, and an all-parameter problem shows `Coordinates: (none)`.
+The card preserves supplied assumptions rather than inferring extra ones from
+the interval or expanding SymPy implications. Check both the displayed domains
+and assumptions: `sin(pi*n)` is zero for integer `n` in `[0,1]`, but not at
+`n=1/2` when `n` is continuous. These declarations are part of the trusted
+problem, not a suggested verdict.
+
+The runner accepts corpus/Atlas v1 records with schema-v3 cases and Atlas v2
+records with version-1 templates. The same scope display appears on symbolic
+and callable cards; displaying a parameterized callable template does not add
+parameter support to the current callable compiler. Cards do not evaluate a
+candidate or create an independent label. When revisiting a review made from an
+older card that omitted parameter scope, consult the source and use the
+disagreement procedure below for any correction; existing labels are not changed.
+
 1. Start the card runner or private template.
 2. For each ID, read only its embedded `case` and raw generator transcript.
-3. Check the candidate domain and regularity on the closed declared domain.
+3. Check the candidate domain, regularity, and every declared parameter's domain
+   and assumptions on the closed declared domain.
 4. Differentiate the candidate and simplify each PDE residual directly.
 5. Substitute every initial and boundary trace.
 6. Record a verdict, all demonstrated failure modes, and a short mathematical
