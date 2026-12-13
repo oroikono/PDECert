@@ -20,6 +20,7 @@ from pdecert import (
     dump_cross_artifact_atlas,
     load_cross_artifact_atlas,
     review_source_sha256,
+    template_from_dict,
 )
 
 
@@ -87,6 +88,29 @@ class CrossArtifactReviewTests(unittest.TestCase):
         self.assertNotIn("PDECert", rendered)
         self.assertNotIn("REFUTED", rendered)
         self.assertNotIn("PROVED", rendered)
+
+    def test_typed_cards_preserve_parameter_roles_without_expanding_backend_scope(self):
+        atlas = load_cross_artifact_atlas(ATLAS)
+        for source_record in atlas["records"]:
+            # Template-only display controls; do not evaluate a parameterized callable.
+            record = copy.deepcopy(source_record)
+            for parameters in ({}, {"t": []}, {"t": ["integer"]}):
+                record["template"]["parameters"] = parameters
+                template_from_dict(record["template"])
+                before = copy.deepcopy(record)
+                with self.subTest(artifact=record["artifact_type"], parameters=parameters):
+                    rendered = render_record(record, 1, 1)
+                    self.assertIn("Variables: x, t\n", rendered)
+                    coordinates = "x" if parameters else "x, t"
+                    self.assertIn(f"Coordinates: {coordinates}\n", rendered)
+                    self.assertIn(
+                        f"Parameters (declared assumptions): {json.dumps(parameters)}\n",
+                        rendered,
+                    )
+                    self.assertNotIn("PROVED", rendered)
+                    self.assertNotIn("REFUTED", rendered)
+                    self.assertNotIn("final_losses", rendered)
+                    self.assertEqual(record, before)
 
     def test_typed_session_records_scope_basis_for_an_unclear_decision(self):
         atlas = load_cross_artifact_atlas(ATLAS)

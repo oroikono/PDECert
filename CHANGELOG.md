@@ -6,6 +6,11 @@ All notable changes to PDECert are documented here.
 
 ### Fixed
 
+- Blind corpus and typed Atlas review cards show coordinate roles and declared
+  parameter assumptions, including unconstrained parameters and empty scope
+  collections. Different parameter families no longer render identically;
+  no assumptions, verifier results or human labels are inferred by the display.
+
 - Source distributions retain the BibTeX citation linked by the README. Package
   CI checks its bytes and exercises saved Atlas binding, including isolated CLI
   calls, against both core-only wheel and source installs.

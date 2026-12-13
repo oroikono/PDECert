@@ -146,6 +146,16 @@ def progress_bar(completed: int, total: int, width: int = 20) -> str:
     return f"[{'#' * filled}{'-' * (width - filled)}] {completed}/{total}"
 
 
+def _render_variable_scope(problem: Mapping[str, object]) -> str:
+    parameters = problem["parameters"]
+    coordinates = ", ".join(name for name in problem["variables"] if name not in parameters)
+    return (
+        f"Variables: {', '.join(problem['variables'])}\n"
+        f"Coordinates: {coordinates or '(none)'}\n"
+        f"Parameters (declared assumptions): {json.dumps(parameters, sort_keys=True)}\n"
+    )
+
+
 def render_record(record: Mapping[str, object], position: int, total: int) -> str:
     """Render only source material allowed during the blind pass."""
 
@@ -168,7 +178,7 @@ def render_record(record: Mapping[str, object], position: int, total: int) -> st
         f"\n{'=' * 72}\n"
         f"CARD {position}/{total}: {record['id']}\n"
         f"Problem: {case['name']}\n"
-        f"Variables: {', '.join(case['variables'])}\n"
+        f"{_render_variable_scope(case)}"
         f"Domains: {json.dumps(case['domains'], sort_keys=True)}\n\n"
         f"Candidate fields:\n{fields}\n\n"
         f"PDE residuals:\n{residuals}\n\n"
@@ -220,7 +230,7 @@ def _render_cross_artifact_record(record: Mapping[str, object], position: int, t
         f"Problem ID: {record['problem_id']}\n"
         f"Problem: {template['name']}\n"
         f"Solution semantics: {template['solution_semantics']}\n"
-        f"Variables: {', '.join(template['variables'])}\n"
+        f"{_render_variable_scope(template)}"
         f"Domains: {json.dumps(template['domains'], sort_keys=True)}\n\n"
         f"{artifact_text}\n\n"
         f"PDE residuals:\n{residuals}\n\n"
