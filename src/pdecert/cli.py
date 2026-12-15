@@ -366,8 +366,19 @@ def _run_corpus_validate(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def _require_new_output(path: Path | None) -> None:
+    if path is None:
+        return
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return
+    raise FileExistsError(f"output path already exists: {path}")
+
+
 def _run_corpus_evaluate(arguments: argparse.Namespace) -> int:
     try:
+        _require_new_output(arguments.output)
         payload = evaluate_cross_artifact_atlas(
             arguments.corpus,
             record_ids=arguments.record_ids,
@@ -388,7 +399,8 @@ def _run_corpus_evaluate(arguments: argparse.Namespace) -> int:
         print(rendered, end="")
     else:
         try:
-            arguments.output.write_text(rendered)
+            with arguments.output.open("x", encoding="utf-8") as destination:
+                destination.write(rendered)
         except OSError as error:
             print(f"pdecert: {error}", file=sys.stderr)
             return INPUT_ERROR
@@ -397,6 +409,7 @@ def _run_corpus_evaluate(arguments: argparse.Namespace) -> int:
 
 def _run_corpus_summarize_evaluation(arguments: argparse.Namespace) -> int:
     try:
+        _require_new_output(arguments.output)
         payload = summarize_atlas_evaluation(load_atlas_evaluation(arguments.evaluation))
     except (AtlasEvaluationError, OSError, ValueError) as error:
         print(f"pdecert: {error}", file=sys.stderr)
@@ -407,7 +420,8 @@ def _run_corpus_summarize_evaluation(arguments: argparse.Namespace) -> int:
         print(rendered, end="")
     else:
         try:
-            arguments.output.write_text(rendered)
+            with arguments.output.open("x", encoding="utf-8") as destination:
+                destination.write(rendered)
         except OSError as error:
             print(f"pdecert: {error}", file=sys.stderr)
             return INPUT_ERROR
@@ -416,6 +430,7 @@ def _run_corpus_summarize_evaluation(arguments: argparse.Namespace) -> int:
 
 def _run_corpus_baseline(arguments: argparse.Namespace) -> int:
     try:
+        _require_new_output(arguments.output)
         if arguments.method == "direct-sympy":
             if any(
                 value is not None
@@ -458,7 +473,8 @@ def _run_corpus_baseline(arguments: argparse.Namespace) -> int:
         print(rendered, end="")
     else:
         try:
-            arguments.output.write_text(rendered)
+            with arguments.output.open("x", encoding="utf-8") as destination:
+                destination.write(rendered)
         except OSError as error:
             print(f"pdecert: {error}", file=sys.stderr)
             return INPUT_ERROR

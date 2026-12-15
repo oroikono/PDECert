@@ -23,6 +23,13 @@ represented PDE residual and initial or boundary condition on a uniform tensor
 grid including domain endpoints, and records the largest absolute residual.
 Use `--record` repeatedly to select a subset.
 
+An `--output` filename must be new. Existing files, directories and final
+symlinks are rejected before the adapter runs, with exit code `64`; omitting
+`--output` prints JSON. The same [saving policy](atlas-evaluation.md#saving-reports)
+protects evaluations and their summaries. Baseline outcomes and evidence remain
+method-specific; successful report creation does not turn a finite pass into a
+proof.
+
 ## Fixed-collocation evidence contract
 
 The report deliberately does not contain a PDECert `status`, an aggregate

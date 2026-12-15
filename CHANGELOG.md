@@ -6,6 +6,12 @@ All notable changes to PDECert are documented here.
 
 ### Fixed
 
+- Atlas evaluation, baseline and summary CLI commands preserve existing output
+  files and symlinks. They reject occupied destinations before work and create
+  new reports exclusively, including when a destination appears after preflight.
+  Summaries can no longer overwrite their source evaluation; native evidence
+  and stdout output remain unchanged.
+
 - Source distributions retain the BibTeX citation linked by the README. Package
   CI checks its bytes and exercises saved Atlas binding, including isolated CLI
   calls, against both core-only wheel and source installs.

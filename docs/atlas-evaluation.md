@@ -44,6 +44,26 @@ is not a substitute for the underlying obligation-level reports. Its public
 shape is
 [`schema/atlas-evaluation-summary-v1.schema.json`](../schema/atlas-evaluation-summary-v1.schema.json).
 
+## Saving reports
+
+`corpus evaluate`, `corpus summarize-evaluation` and `corpus baseline` require
+a fresh filename for `--output`. Existing files, directories and final symlinks
+(including dangling links) return exit code `64` before evaluation or saved-report
+loading. In particular, a summary cannot overwrite its input evaluation.
+Choose a new name for each run, or omit `--output` to print JSON to stdout.
+The [saved-report example](saved-report-comparison.md#core-only-example) uses a
+fresh directory for the complete workflow.
+
+The final file is created exclusively, so a destination appearing after the
+initial check is also preserved. Rejected source inputs return `64` without
+creating an output; valid baseline reports may still contain `unsupported` rows.
+Use trusted parent directories: this policy does not protect
+against their concurrent replacement, guarantee complete writes after an I/O
+failure, or provide crash durability. A failed write can leave a partial new
+file; inspect it and choose another path rather than treating it as a report.
+CLI success still means that a document was produced, not that a candidate was
+proved or independently labeled.
+
 ## Evidence contract
 
 The version-1 evaluation document has `evidence_policy` set to
